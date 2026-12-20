@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d6b">
+<title>ست بارکد خودرو</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17212b;--mut:#5d6b78;--ln:#d3dae1;--pr:#0b5cab;--ok:#1b7f4b;--er:#b42318;--hd:#0b3d6b}
+@media (prefers-color-scheme:dark){:root{--bg:#10171e;--card:#1a232c;--ink:#e8edf2;--mut:#93a1ae;--ln:#2d3a46;--pr:#5aa5ee;--ok:#4cc38a;--er:#ff7b6e;--hd:#0a2a49}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Tahoma,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--hd);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:17px;margin:0}
+#cnt{font-size:13px;opacity:.85}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+nav button{flex:1;padding:12px 0;border:0;background:none;color:var(--mut);font:inherit;border-bottom:3px solid transparent}
+nav button.on{color:var(--pr);border-color:var(--pr);font-weight:700}
+main{padding:12px;max-width:720px;margin:auto}
+section[hidden]{display:none}
+button,input,select{font:inherit}
+.btn{border:1px solid var(--ln);background:var(--card);color:var(--ink);border-radius:8px;padding:10px 14px}
+.btn.p{background:var(--pr);border-color:var(--pr);color:#fff}
+.btn.d{color:var(--er)}
+.btn:active{opacity:.7}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.row>*{flex:1}
+input,select{width:100%;padding:11px;border:1px solid var(--ln);border-radius:8px;background:var(--card);color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--pr);outline-offset:1px}
+#steps{display:grid;gap:6px;margin-bottom:10px}
+.st{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--card);direction:rtl}
+.st b{font-weight:600}
+.st span{direction:ltr;font-family:ui-monospace,Menlo,monospace;color:var(--ok);overflow-wrap:anywhere}
+.st.cur{border:2px solid var(--pr)}
+.st.cur b{color:var(--pr)}
+#msg{min-height:26px;padding:4px 2px;font-weight:600}
+#msg.e{color:var(--er)}
+#msg.o{color:var(--ok)}
+.rc{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:8px 0}
+.rc h3{margin:0 0 4px;font-size:15px;direction:ltr;text-align:right;font-family:ui-monospace,Menlo,monospace}
+.rc .g{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.rc .g i{font-style:normal;color:var(--mut)}
+.rc .g s{text-decoration:none;direction:ltr;text-align:right;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.rc .m{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:12px;color:var(--mut)}
+.tag{padding:1px 8px;border-radius:99px;border:1px solid var(--ln)}
+.tag.ok{color:var(--ok);border-color:var(--ok)}
+.tag.no{color:var(--er);border-color:var(--er)}
+#cam{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
+#cam[hidden]{display:none}
+#cam video{flex:1;width:100%;object-fit:cover;min-height:0}
+#cl{background:rgba(0,0,0,.75);color:#fff;padding:10px 14px;text-align:center;font-weight:600}
+#cx{margin:10px;padding:12px;border:0;border-radius:8px;background:#fff;color:#000}
+.fr{position:absolute;left:10%;right:10%;top:30%;height:22%;border:2px solid #4cc38a;border-radius:10px;pointer-events:none}
+.sn{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sn div{flex:1}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1>ست بارکد خودرو</h1><div id="cnt"></div></header>
+<nav>
+<button data-t="scan" class="on">ثبت</button>
+<button data-t="list">لیست</button>
+<button data-t="bk">پشتیبان</button>
+</nav>
+<main>
+<section id="scan">
+<div id="steps"></div>
+<input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="هر بارکدی را به هر ترتیب اسکن کنید" dir="ltr">
+<div class="row">
+<button class="btn p" id="ok">ثبت</button>
+<button class="btn" id="cm">دوربین زنده</button>
+</div>
+<div class="row">
+<button class="btn" id="ph">عکس‌برداری</button>
+<button class="btn" id="fi">انتخاب عکس از گالری</button>
+</div>
+<input type="file" id="f1" accept="image/*" capture="environment" hidden>
+<input type="file" id="f2" accept="image/*" multiple hidden>
+<div class="row">
+<button class="btn" id="sk">ثبت ناقص</button>
+<button class="btn" id="bk1">قبلی</button>
+<button class="btn d" id="cn">انصراف</button>
+</div>
+<div id="msg"></div>
+<h3>آخرین ثبت‌ها</h3>
+<div id="last"></div>
+</section>
+<section id="list" hidden>
+<input id="q" placeholder="جستجو در همه بارکدها" dir="ltr">
+<div class="row">
+<select id="st"><option value="all">همه وضعیت‌ها</option><option value="full">کامل</option><option value="part">ناقص</option></select>
+<select id="dt"></select>
+</div>
+<div class="row">
+<button class="btn p" id="xl">خروجی اکسل</button>
+<small id="fc" style="align-self:center"></small>
+</div>
+<div id="rows"></div>
+</section>
+<section id="bk" hidden>
+<div class="rc">
+<div id="lb"></div>
+<div class="row">
+<button class="btn p" id="dl">دانلود فایل پشتیبان</button>
+<button class="btn" id="rs">بازیابی از فایل</button>
+</div>
+<input type="file" id="fl" accept=".json" hidden>
+</div>
+<h3>پشتیبان‌های خودکار روزانه</h3>
+<div id="sn"></div>
+</section>
+</main>
+<div id="cam" hidden>
+<div id="cl"></div>
+<video id="vid" playsinline muted></video>
+<div class="fr"></div>
+<button id="cx">بستن دوربین</button>
+</div>
+<script>
+const F=[['chassis','شماره شاسی'],['blade1','بلید ۱'],['blade2','بلید ۲'],['remote1','ریموت ۱'],['remote2','ریموت ۲']];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+let R=[];
+try{R=JSON.parse(localStorage.getItem('rec')||'[]')}catch(e){R=[]}
+let H=[],D={},si=0,eid=null,stream=null,det=null,last='',lt=0,mt=null;
+
+function jd(){
+const p=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+const g=t=>p.find(x=>x.type===t).value;
+return g('year')+'/'+g('month')+'/'+g('day')
+}
+function tm(){return new Date().toTimeString().slice(0,5)}
+function snap(){
+try{
+const s=JSON.parse(localStorage.getItem('snaps')||'{}');
+s[jd()]=R;
+Object.keys(s).sort().slice(0,-5).forEach(k=>delete s[k]);
+localStorage.setItem('snaps',JSON.stringify(s))
+}catch(e){}
+}
+function save(){
+localStorage.setItem('rec',JSON.stringify(R));
+snap()
+}
+function beep(ok){
+try{
+const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();
+o.frequency.value=ok?880:220;o.connect(a.destination);o.start();
+setTimeout(()=>{o.stop();a.close()},ok?90:300)
+}catch(e){}
+if(navigator.vibrate)navigator.vibrate(ok?30:200)
+}
+function msg(t,k){
+const m=$('#msg');m.textContent=t;m.className=k||'';
+$('#cl').textContent=F[Math.min(si,4)][1]+(t?' — '+t:'');
+clearTimeout(mt);
+mt=setTimeout(()=>{m.textContent='';m.className='';$('#cl').textContent=F[Math.min(si,4)][1]},4000)
+}
+function dup(c,x){
+for(const r of R){
+if(r.id===x)continue;
+for(const f of F)if(r[f[0]]===c)return r
+}
+for(const f of F)if(D[f[0]]===c)return{chassis:D.chassis||'جاری'}
+return null
+}
+function full(r){return F.every(f=>r[f[0]])}
+function finish(){
+if(eid){
+const i=R.findIndex(r=>r.id===eid);
+R[i]={...R[i],...D}
+}else{
+R.push({id:Date.now(),...D,date:jd(),time:tm()})
+}
+save();
+D={};H=[];si=0;eid=null;
+msg('ثبت شد','o');
+beep(1)
+}
+function kind(c){
+if(/^\d{12}$/.test(c))return'blade';
+if(/^S[A-Z0-9]{13}$/.test(c))return'remote';
+if(/^[A-Z0-9]{10,20}$/.test(c))return'chassis';
+return null
+}
+function nxt(){
+const i=F.findIndex(f=>!D[f[0]]);
+return i<0?4:i
+}
+function handle(c){
+c=String(c).trim().toUpperCase();
+if(!c)return;
+const k=kind(c);
+if(!k){beep(0);return msg('بارکد نامعتبر است','e')}
+if(k==='chassis'){
+if(D.chassis===c){beep(0);return msg('این شاسی همین حالا اسکن شده','e')}
+if(D.chassis){beep(0);return msg('ابتدا ثبت خودروی جاری را تمام کنید یا انصراف دهید','e')}
+const ex=R.find(r=>r.chassis===c);
+if(ex){
+if(full(ex)){beep(0);return msg('این شاسی قبلا کامل ثبت شده','e')}
+eid=ex.id;D={...ex,...D};
+msg('ادامه ثبت شاسی '+c,'o')
+}else{
+D.chassis=c;H.push('chassis');msg('')
+}
+}else{
+const slot=F.map(f=>f[0]).filter(x=>x.startsWith(k)).find(x=>!D[x]);
+if(!slot){beep(0);return msg('هر دو '+(k==='blade'?'بلید':'ریموت')+' این خودرو قبلا اسکن شده','e')}
+const d=dup(c,eid);
+if(d){beep(0);return msg('تکراری — قبلا برای شاسی '+d.chassis+' ثبت شده','e')}
+D[slot]=c;H.push(slot);msg('')
+}
+si=nxt();
+beep(1);
+if(F.every(f=>D[f[0]]))finish();
+render()
+}
+function render(){
+si=nxt();
+$('#steps').innerHTML=F.map((f,i)=>'<div class="st'+(i===si?' cur':'')+'"><b>'+f[1]+'</b><span>'+esc(D[f[0]]||'')+'</span></div>').join('');
+$('#cl').textContent=F[Math.min(si,4)][1];
+$('#sk').disabled=!D.chassis;
+$('#cnt').textContent=R.length+' خودرو · '+R.filter(full).length+' کامل';
+$('#last').innerHTML=R.slice(-5).reverse().map(card).join('')||'<small>هنوز چیزی ثبت نشده</small>';
+renderList();
+renderBk()
+}
+function card(r,a){
+return '<div class="rc"><h3>'+esc(r.chassis)+'</h3><div class="g">'
++F.slice(1).map(f=>'<i>'+f[1]+'</i><s>'+esc(r[f[0]]||'—')+'</s>').join('')
++'</div><div class="m"><span>'+esc(r.date)+' '+esc(r.time)+'</span><span class="tag '+(full(r)?'ok">کامل':'no">ناقص')+'</span></div>'
++(a?'<div class="row"><button class="btn" data-e="'+r.id+'">ویرایش</button><button class="btn d" data-x="'+r.id+'">حذف</button></div>':'')
++'</div>'
+}
+function filtered(){
+const q=$('#q').value.trim(),s=$('#st').value,d=$('#dt').value;
+return R.filter(r=>(!q||F.some(f=>(r[f[0]]||'').includes(q)))&&(!d||r.date===d)&&(s==='all'||(s==='full')===full(r))).slice().reverse()
+}
+function renderList(){
+const sel=$('#dt'),v=sel.value;
+const ds=[...new Set(R.map(r=>r.date))].sort().reverse();
+sel.innerHTML='<option value="">همه تاریخ‌ها</option>'+ds.map(d=>'<option>'+d+'</option>').join('');
+sel.value=ds.includes(v)?v:'';
+const rows=filtered();
+$('#fc').textContent=rows.length+' مورد';
+$('#rows').innerHTML=rows.slice(0,200).map(r=>card(r,1)).join('')||'<small>موردی پیدا نشد</small>'
+}
+function bakeSheet(rows){
+const col=i=>String.fromCharCode(65+i);
+const head=['ردیف','شماره شاسی','بلید ۱','بلید ۲','ریموت ۱','ریموت ۲','تاریخ','ساعت','وضعیت'];
+const all=[head,...rows.map((r,i)=>[i+1,r.chassis,r.blade1||'',r.blade2||'',r.remote1||'',r.remote2||'',r.date,r.time,full(r)?'کامل':'ناقص'])];
+return all.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>'<c r="'+col(j)+(i+1)+'" t="inlineStr"><is><t>'+esc(v)+'</t></is></c>').join('')+'</row>').join('')
+}
+function crc32(b){
+let t=crc32.t;
+if(!t){
+t=crc32.t=[];
+for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}
+}
+let r=-1;
+for(let i=0;i<b.length;i++)r=t[(r^b[i])&255]^(r>>>8);
+return(r^-1)>>>0
+}
+function zip(files){
+const e=new TextEncoder(),parts=[],cd=[];
+let off=0;
+for(const f of files){
+const nm=e.encode(f.n),d=e.encode(f.d),crc=crc32(d);
+const h=new DataView(new ArrayBuffer(30));
+h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);
+h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+parts.push(new Uint8Array(h.buffer),nm,d);
+const c=new DataView(new ArrayBuffer(46));
+c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);
+c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+cd.push(new Uint8Array(c.buffer),nm);
+off+=30+nm.length+d.length
+}
+let cs=0;
+cd.forEach(x=>cs+=x.length);
+const en=new DataView(new ArrayBuffer(22));
+en.setUint32(0,0x06054b50,true);en.setUint16(8,files.length,true);en.setUint16(10,files.length,true);en.setUint32(12,cs,true);en.setUint32(16,off,true);
+return new Blob([...parts,...cd,new Uint8Array(en.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})
+}
+function xlsx(rows){
+const h='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const rn='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+return zip([
+{n:'[Content_Types].xml',d:h+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'},
+{n:'_rels/.rels',d:h+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+rn+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+{n:'xl/workbook.xml',d:h+'<workbook xmlns="'+ns+'" xmlns:r="'+rn+'"><bookViews><workbookView/></bookViews><sheets><sheet name="Barcodes" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+{n:'xl/_rels/workbook.xml.rels',d:h+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+rn+'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
+{n:'xl/worksheets/sheet1.xml',d:h+'<worksheet xmlns="'+ns+'"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="6" width="24" customWidth="1"/><col min="7" max="9" width="12" customWidth="1"/></cols><sheetData>'+bakeSheet(rows)+'</sheetData></worksheet>'}
+])
+}
+function dl(blob,name){
+const a=document.createElement('a');
+a.href=URL.createObjectURL(blob);a.download=name;
+document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+function stamp(){return jd().replace(/\//g,'-')+'_'+tm().replace(':','-')}
+function backupDl(){
+dl(new Blob([JSON.stringify({v:1,rec:R})],{type:'application/json'}),'backup_'+stamp()+'.json');
+localStorage.setItem('lastDl',jd());
+renderBk()
+}
+function restore(arr){
+if(!Array.isArray(arr)||!arr.every(r=>r&&r.chassis))return alert('فایل پشتیبان معتبر نیست');
+if(!confirm('اطلاعات فعلی با این پشتیبان ('+arr.length+' خودرو) جایگزین شود؟'))return;
+R=arr;save();render()
+}
+function renderBk(){
+const l=localStorage.getItem('lastDl');
+$('#lb').innerHTML='آخرین دانلود پشتیبان: <b>'+(l||'هیچ‌وقت')+'</b>'+(l===jd()?'':'<br><small>پشتیبان امروز هنوز دانلود نشده است</small>');
+let s={};
+try{s=JSON.parse(localStorage.getItem('snaps')||'{}')}catch(e){}
+$('#sn').innerHTML=Object.keys(s).sort().reverse().map(k=>'<div class="rc sn"><div><b>'+k+'</b><br><small>'+s[k].length+' خودرو</small></div><button class="btn" data-s="'+k+'">بازیابی</button></div>').join('')||'<small>موردی نیست</small>'
+}
+function edit(id){
+const r=R.find(x=>x.id===id);
+if(!r)return;
+const n={...r};
+for(const f of F){
+const v=prompt(f[1],n[f[0]]||'');
+if(v===null)return;
+const c=v.trim();
+if(c&&c!==r[f[0]]){
+const d=R.find(x=>x.id!==id&&F.some(g=>x[g[0]]===c))||F.some(g=>g[0]!==f[0]&&n[g[0]]===c);
+if(d)return alert('این بارکد تکراری است');
+}
+n[f[0]]=c
+}
+if(!n.chassis)return alert('شماره شاسی الزامی است');
+Object.assign(r,n);
+save();render()
+}
+async function openCam(){
+if(!('BarcodeDetector' in window)||!navigator.mediaDevices)return msg('این مرورگر اسکن با دوربین ندارد؛ از اسکنر یا تایپ استفاده کنید','e');
+try{
+stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+$('#vid').srcObject=stream;
+await $('#vid').play();
+det=new BarcodeDetector();
+$('#cam').hidden=false;
+$('#cl').textContent=F[Math.min(si,4)][1];
+loop()
+}catch(e){msg('دسترسی به دوربین ممکن نشد','e')}
+}
+function closeCam(){
+$('#cam').hidden=true;
+if(stream)stream.getTracks().forEach(t=>t.stop());
+stream=null
+}
+async function loop(){
+if($('#cam').hidden)return;
+try{
+const b=await det.detect($('#vid'));
+if(b.length){
+const v=b[0].rawValue;
+if(v!==last||Date.now()-lt>2500){last=v;lt=Date.now();handle(v)}
+}
+}catch(e){}
+setTimeout(loop,200)
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+['scan','list','bk'].forEach(t=>$('#'+t).hidden=t!==b.dataset.t);
+render()
+});
+$('#inp').addEventListener('keydown',e=>{
+if(e.key==='Enter'){e.preventDefault();handle(e.target.value);e.target.value='';e.target.focus()}
+});
+$('#ok').onclick=()=>{const i=$('#inp');handle(i.value);i.value='';i.focus()};
+$('#cm').onclick=openCam;
+$('#cx').onclick=closeCam;
+$('#sk').onclick=()=>{
+if(!D.chassis){beep(0);return msg('ابتدا شاسی را اسکن کنید','e')}
+finish();render()
+};
+$('#bk1').onclick=()=>{
+const k=H.pop();
+if(!k)return;
+delete D[k];
+if(k==='chassis')eid=null;
+render()
+};
+$('#cn').onclick=()=>{D={};H=[];si=0;eid=null;msg('');render()};
+['#q','#st','#dt'].forEach(s=>$(s).addEventListener('input',renderList));
+$('#xl').onclick=()=>{
+const rows=filtered().reverse();
+if(!rows.length)return alert('موردی برای خروجی نیست');
+dl(xlsx(rows),'barcodes_'+stamp()+'.xlsx')
+};
+$('#rows').onclick=e=>{
+const b=e.target.closest('button');
+if(!b)return;
+if(b.dataset.e)edit(+b.dataset.e);
+if(b.dataset.x&&confirm('این ردیف حذف شود؟')){R=R.filter(r=>r.id!==+b.dataset.x);save();render()}
+};
+$('#dl').onclick=backupDl;
+$('#rs').onclick=()=>$('#fl').click();
+$('#fl').onchange=e=>{
+const f=e.target.files[0];
+if(!f)return;
+const fr=new FileReader();
+fr.onload=()=>{try{const j=JSON.parse(fr.result);restore(j.rec||j)}catch(x){alert('فایل پشتیبان معتبر نیست')}};
+fr.readAsText(f);
+e.target.value=''
+};
+$('#sn').onclick=e=>{
+const b=e.target.closest('button');
+if(!b)return;
+const s=JSON.parse(localStorage.getItem('snaps')||'{}');
+restore(s[b.dataset.s])
+};
+document.addEventListener('pointerdown',()=>{
+if(R.length&&localStorage.getItem('lastDl')!==jd())backupDl()
+});
+async function decodeImg(file){
+const dt=new BarcodeDetector();
+const bmp=await createImageBitmap(file);
+const sc=Math.min(1,1800/Math.max(bmp.width,bmp.height));
+const w=Math.round(bmp.width*sc),h=Math.round(bmp.height*sc);
+for(const a of [0,90,270,180]){
+const cv=document.createElement('canvas');
+const sw=a===90||a===270;
+cv.width=sw?h:w;cv.height=sw?w:h;
+const x=cv.getContext('2d');
+x.translate(cv.width/2,cv.height/2);
+x.rotate(a*Math.PI/180);
+x.drawImage(bmp,-w/2,-h/2,w,h);
+const b=await dt.detect(cv);
+if(b.length){bmp.close();return[...new Set(b.map(z=>z.rawValue.trim().toUpperCase()))]}
+}
+bmp.close();
+return[]
+}
+async function fromFiles(files){
+if(!('BarcodeDetector' in window))return msg('این مرورگر خواندن بارکد از عکس را ندارد؛ از کروم اندروید استفاده کنید','e');
+const ord={chassis:0,blade:1,remote:2};
+for(const f of files){
+let v=[];
+try{v=await decodeImg(f)}catch(e){}
+if(!v.length){beep(0);msg('بارکدی در عکس پیدا نشد؛ نزدیک‌تر و واضح‌تر بگیرید','e');continue}
+v.sort((a,b)=>(ord[kind(a)]??3)-(ord[kind(b)]??3)).forEach(handle)
+}
+}
+$('#ph').onclick=()=>$('#f1').click();
+$('#fi').onclick=()=>$('#f2').click();
+['#f1','#f2'].forEach(i=>$(i).onchange=e=>{
+const fs=[...e.target.files];
+e.target.value='';
+if(fs.length)fromFiles(fs)
+});
+snap();
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
