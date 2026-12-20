@@ -117,6 +117,7 @@ small{color:var(--mut)}
 <div class="fr"></div>
 <button id="cx">بستن دوربین</button>
 </div>
+<script src="zxing.js" onerror="this.remove()"></script>
 <script>
 const F=[['chassis','شماره شاسی'],['blade1','بلید ۱'],['blade2','بلید ۲'],['remote1','ریموت ۱'],['remote2','ریموت ۲']];
 const $=s=>document.querySelector(s);
@@ -338,12 +339,11 @@ Object.assign(r,n);
 save();render()
 }
 async function openCam(){
-if(!('BarcodeDetector' in window)||!navigator.mediaDevices)return msg('این مرورگر اسکن با دوربین ندارد؛ از اسکنر یا تایپ استفاده کنید','e');
+if(!navigator.mediaDevices)return msg('دوربین در دسترس نیست؛ از اسکنر یا تایپ استفاده کنید','e');
 try{
 stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
 $('#vid').srcObject=stream;
 await $('#vid').play();
-det=new BarcodeDetector();
 $('#cam').hidden=false;
 $('#cl').textContent=F[Math.min(si,4)][1];
 loop()
@@ -354,16 +354,24 @@ $('#cam').hidden=true;
 if(stream)stream.getTracks().forEach(t=>t.stop());
 stream=null
 }
+const lc=document.createElement('canvas');
+const seen={};
 async function loop(){
 if($('#cam').hidden)return;
 try{
-const b=await det.detect($('#vid'));
-if(b.length){
-const v=b[0].rawValue;
-if(v!==last||Date.now()-lt>2500){last=v;lt=Date.now();handle(v)}
+const v=$('#vid');
+if(v.videoWidth){
+const sc=Math.min(1,1000/Math.max(v.videoWidth,v.videoHeight));
+lc.width=Math.round(v.videoWidth*sc);
+lc.height=Math.round(v.videoHeight*sc);
+lc.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,lc.width,lc.height);
+const res=await readCv(lc,true);
+for(const c of res){
+if(!seen[c]||Date.now()-seen[c]>2500){seen[c]=Date.now();handle(c)}
+}
 }
 }catch(e){}
-setTimeout(loop,200)
+setTimeout(loop,120)
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
@@ -419,27 +427,227 @@ restore(s[b.dataset.s])
 document.addEventListener('pointerdown',()=>{
 if(R.length&&localStorage.getItem('lastDl')!==jd())backupDl()
 });
-async function decodeImg(file){
-const dt=new BarcodeDetector();
-const bmp=await createImageBitmap(file);
-const sc=Math.min(1,1800/Math.max(bmp.width,bmp.height));
-const w=Math.round(bmp.width*sc),h=Math.round(bmp.height*sc);
-for(const a of [0,90,270,180]){
-const cv=document.createElement('canvas');
-const sw=a===90||a===270;
-cv.width=sw?h:w;cv.height=sw?w:h;
-const x=cv.getContext('2d');
-x.translate(cv.width/2,cv.height/2);
-x.rotate(a*Math.PI/180);
-x.drawImage(bmp,-w/2,-h/2,w,h);
-const b=await dt.detect(cv);
-if(b.length){bmp.close();return[...new Set(b.map(z=>z.rawValue.trim().toUpperCase()))]}
+const P128='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 233111'.split(' ');
+const P39={'000110100':'0','100100001':'1','001100001':'2','101100000':'3','000110001':'4','100110000':'5','001110000':'6','000100101':'7','100100100':'8','001100100':'9','100001001':'A','001001001':'B','101001000':'C','000011001':'D','100011000':'E','001011000':'F','000001101':'G','100001100':'H','001001100':'I','000011100':'J','100000011':'K','001000011':'L','101000010':'M','000010011':'N','100010010':'O','001010010':'P','000000111':'Q','100000110':'R','001000110':'S','000010110':'T','110000001':'U','011000001':'V','111000000':'W','010010001':'X','110010000':'Y','011010000':'Z','010000101':'-','110000100':'.','011000100':' ','010010100':'*','010101000':'$','010100010':'/','010001010':'+','000101010':'%'};
+function bin(v,f){
+const n=v.length,B=64,th=[];
+for(let b=0;b*B<n;b++){
+let lo=255,hi=0;
+for(let i=b*B,e=Math.min(n,i+B);i<e;i++){const x=v[i];if(x<lo)lo=x;if(x>hi)hi=x}
+th.push(hi-lo<35?-1:lo+(hi-lo)*f)
 }
-bmp.close();
-return[]
+const r=[];
+let cur=null,len=0;
+for(let i=0;i<n;i++){
+const t=th[(i/B)|0],k=t>=0&&v[i]<t;
+if(k===cur)len++;
+else{if(cur!==null)r.push({l:len,b:cur});cur=k;len=1}
+}
+if(cur!==null)r.push({l:len,b:cur});
+return r
+}
+function best(rs,i,from,to){
+let T=0;
+for(let k=0;k<6;k++)T+=rs[i+k].l;
+let bi=-1,be=1e9;
+for(let c=from;c<=to;c++){
+const p=P128[c];
+let e=0;
+for(let k=0;k<6;k++)e+=Math.abs(rs[i+k].l*11/T-+p[k]);
+if(e<be){be=e;bi=c}
+}
+return[bi,be,T]
+}
+function txt128(v){
+let set=v[0]===103?'A':v[0]===104?'B':'C',s='';
+for(let k=1;k<v.length-1;k++){
+const c=v[k];
+if(c>=103)return'';
+if(set==='C'){
+if(c<100)s+=('0'+c).slice(-2);
+else if(c===100)set='B';
+else if(c===101)set='A'
+}else if(c===99)set='C';
+else if(c===100&&set==='A')set='B';
+else if(c===101&&set==='B')set='A';
+else if(c<96)s+=String.fromCharCode(set==='A'?(c<64?c+32:c-64):c+32)
+}
+return s
+}
+function dec128(rs){
+const out=[],n=rs.length;
+for(let i=0;i+6<n;i++){
+if(!rs[i].b)continue;
+const s=best(rs,i,103,105);
+if(s[1]>2.2)continue;
+if(i>0&&rs[i-1].l<s[2]/11*3)continue;
+const v=[s[0]];
+let p=i+6,ok=false;
+while(p+6<=n&&v.length<40){
+const c=best(rs,p,0,106);
+if(c[1]>3.2)break;
+if(c[0]===106){ok=true;break}
+v.push(c[0]);
+p+=6
+}
+if(!ok||v.length<3)continue;
+let sum=v[0];
+for(let k=1;k<v.length-1;k++)sum+=k*v[k];
+if(sum%103!==v[v.length-1])continue;
+const t=txt128(v);
+if(t)out.push(t)
+}
+return out
+}
+function ch39(rs,i){
+const l=[];
+for(let k=0;k<9;k++)l.push(rs[i+k].l);
+const sr=l.slice().sort((x,y)=>y-x);
+const wd=(sr[0]+sr[1]+sr[2])/3,nr=(sr[3]+sr[4]+sr[5]+sr[6]+sr[7]+sr[8])/6;
+if(wd/nr<1.6||wd/nr>4.2||sr[2]<=sr[3]*1.25)return null;
+const th=(sr[2]+sr[3])/2;
+let k='';
+for(const x of l)k+=x>th?'1':'0';
+return P39[k]||null
+}
+function dec39(rs){
+const out=[],n=rs.length;
+for(let i=0;i+9<=n;i++){
+if(!rs[i].b||ch39(rs,i)!=='*')continue;
+let p=i+10,s='';
+while(p+9<=n){
+const c=ch39(rs,p);
+if(c===null)break;
+if(c==='*'){if(s.length>=6)out.push(s);break}
+s+=c;
+p+=10
+}
+}
+return out
+}
+const P93='131112 111213 111312 111411 121113 121212 121311 111114 131211 141111 211113 211212 211311 221112 221211 231111 112113 112212 112311 122112 132111 111123 111222 111321 121122 131121 212112 212211 211122 211221 221121 222111 112122 112221 122121 123111 121131 311112 311211 321111 112131 113121 211131 121221 312111 311121 122211 111141'.split(' ');
+const C93='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
+function best93(rs,i){
+let T=0;
+for(let k=0;k<6;k++)T+=rs[i+k].l;
+let bi=-1,be=1e9;
+for(let c=0;c<48;c++){
+const p=P93[c];
+let e=0;
+for(let k=0;k<6;k++)e+=Math.abs(rs[i+k].l*9/T-+p[k]);
+if(e<be){be=e;bi=c}
+}
+return[bi,be,T]
+}
+function chk93(d,m){
+let s=0;
+for(let k=0;k<d.length;k++)s+=d[d.length-1-k]*((k%m)+1);
+return s%47
+}
+function dec93(rs){
+const out=[],n=rs.length;
+for(let i=0;i+6<=n;i++){
+if(!rs[i].b)continue;
+const s=best93(rs,i);
+if(s[0]!==47||s[1]>1.8)continue;
+if(i>0&&rs[i-1].l<s[2]/9*3)continue;
+const v=[];
+let p=i+6,ok=false;
+while(p+6<=n&&v.length<45){
+const c=best93(rs,p);
+if(c[1]>2.6)break;
+if(c[0]===47){ok=true;break}
+v.push(c[0]);
+p+=6
+}
+if(!ok||v.length<4)continue;
+const d=v.slice(0,-2);
+if(chk93(d,20)!==v[v.length-2])continue;
+if(chk93(v.slice(0,-1),15)!==v[v.length-1])continue;
+if(d.some(x=>x>42))continue;
+out.push(d.map(x=>C93[x]).join(''))
+}
+return out
+}
+const FS=[0.5,0.68];
+function decodeGray(g,w,h,fast,ok){
+const found=new Set();
+const ang=fast?[0,90,-12,12,78,102]:[0,90,-10,10,80,100,-20,20,70,110,-30,30];
+const dg=Math.hypot(w,h),step=Math.max(fast?8:5,Math.round(dg/(fast?120:240)));
+const cx=w/2,cy=h/2,hl=dg/2;
+for(const a of ang){
+const r=a*Math.PI/180,dx=Math.cos(r),dy=Math.sin(r),nx=-dy,ny=dx;
+for(let o=-hl;o<=hl;o+=step){
+const v=[];
+for(let t=-hl;t<=hl;t++){
+const x=Math.round(cx+nx*o+dx*t),y=Math.round(cy+ny*o+dy*t);
+if(x>=0&&y>=0&&x<w&&y<h)v.push(g[y*w+x])
+}
+if(v.length<60)continue;
+for(const f of FS){
+const rs=bin(v,f);
+if(rs.length<20)continue;
+for(const q of[rs,rs.slice().reverse()])
+for(const x of dec128(q).concat(dec39(q),dec93(q))){
+const u=String(x).toUpperCase();
+if(ok(u))found.add(u)
+}
+}
+}
+if(fast&&found.size)break
+}
+return[...found]
+}
+
+function loadImg(f){
+return new Promise((ok,no)=>{
+const i=new Image();
+i.onload=()=>ok(i);
+i.onerror=no;
+i.src=URL.createObjectURL(f)
+})
+}
+let zr=null;
+function zxRead(cv){
+if(!window.ZXing)return[];
+try{
+if(!zr){
+zr=new ZXing.MultiFormatReader();
+const h=new Map();
+h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+zr.setHints(h)
+}
+const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height).data;
+const n=cv.width*cv.height,l=new Uint8ClampedArray(n);
+for(let i=0;i<n;i++)l[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+const bm=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(l,cv.width,cv.height)));
+const t=zr.decode(bm).getText().trim().toUpperCase();
+return kind(t)?[t]:[]
+}catch(e){return[]}
+}
+async function readCv(cv,fast){
+let r=[];
+if('BarcodeDetector' in window){
+try{r=(await new BarcodeDetector().detect(cv)).map(z=>z.rawValue.trim().toUpperCase()).filter(x=>kind(x))}catch(e){}
+}
+if(!r.length)r=zxRead(cv);
+if(r.length)return[...new Set(r)];
+const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height).data;
+const n=cv.width*cv.height,gr=new Uint8Array(n);
+for(let i=0;i<n;i++)gr[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+return decodeGray(gr,cv.width,cv.height,fast,x=>kind(x))
+}
+async function decodeImg(file){
+const img=await loadImg(file);
+const sc=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));
+const w=Math.round(img.naturalWidth*sc),h=Math.round(img.naturalHeight*sc);
+const cv=document.createElement('canvas');
+cv.width=w;cv.height=h;
+cv.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,w,h);
+URL.revokeObjectURL(img.src);
+return readCv(cv,false)
 }
 async function fromFiles(files){
-if(!('BarcodeDetector' in window))return msg('این مرورگر خواندن بارکد از عکس را ندارد؛ از کروم اندروید استفاده کنید','e');
 const ord={chassis:0,blade:1,remote:2};
 for(const f of files){
 let v=[];
