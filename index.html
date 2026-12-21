@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ست بارکد">
 <title>ست بارکد خودرو</title>
 <style>
 :root{--bg:#eef1f4;--card:#fff;--ink:#17212b;--mut:#5d6b78;--ln:#d3dae1;--pr:#0b5cab;--ok:#1b7f4b;--er:#b42318;--hd:#0b3d6b}
@@ -193,7 +196,7 @@ function handle(c){
 c=String(c).trim().toUpperCase();
 if(!c)return;
 const k=kind(c);
-if(!k){beep(0);return msg('بارکد نامعتبر است','e')}
+if(!k){beep(0);return msg('بارکد نامعتبر: '+c,'e')}
 if(k==='chassis'){
 if(D.chassis===c){beep(0);return msg('این شاسی همین حالا اسکن شده','e')}
 if(D.chassis){beep(0);return msg('ابتدا ثبت خودروی جاری را تمام کنید یا انصراف دهید','e')}
